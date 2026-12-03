@@ -770,6 +770,44 @@ mark[data-markjs] {
   min-width: 0;
 }
 
+/* ─── Code block copy button ─────────────────────────────────────────────── */
+/* The button sits on the wrapper, not inside <pre>, so it stays put when the
+   code scrolls horizontally. */
+.markdown-body .code-block {
+  position: relative;
+}
+
+.markdown-body .code-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--bgColor-muted);
+  color: var(--fgColor-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s;
+}
+
+.markdown-body .code-block:hover .code-copy,
+.markdown-body .code-copy:focus-visible,
+.markdown-body .code-copy.copied {
+  opacity: 1;
+}
+
+.markdown-body .code-copy:hover { color: var(--fgColor-default); }
+.markdown-body .code-copy .icon-check { display: none; }
+.markdown-body .code-copy.copied { color: var(--fgColor-success, #3fb950); }
+.markdown-body .code-copy.copied .icon-copy  { display: none; }
+.markdown-body .code-copy.copied .icon-check { display: block; }
+
 /* ─── Print ──────────────────────────────────────────────────────────────── */
 /* text-like fences (```text, ```email, etc.) wrap instead of scroll */
 .markdown-body pre[data-lang] {
@@ -815,6 +853,8 @@ mark[data-markjs] {
     --fgColor-muted:             #59636e;
     --fgColor-success:           #1a7f37;
   }
+
+  .code-copy { display: none !important; }
 
   .print-root pre {
     print-color-adjust: exact;

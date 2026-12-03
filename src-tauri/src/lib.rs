@@ -4,6 +4,8 @@ use serde::Serialize;
 use tauri::{Emitter, Manager};
 
 mod open_file;
+#[cfg(target_os = "macos")]
+mod cli_command;
 
 use open_file::open_file_from_args;
 
@@ -231,6 +233,19 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .setup(|_app| {
+            #[cfg(target_os = "macos")]
+            {
+                let menu = cli_command::build_menu(_app.handle())?;
+                _app.set_menu(menu)?;
+                _app.on_menu_event(|app, event| {
+                    if event.id() == cli_command::MENU_ID {
+                        cli_command::on_click(app);
+                    }
+                });
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![read_file, write_file, list_dir, set_window_title, print_document, get_open_file, release_asset_suffix])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

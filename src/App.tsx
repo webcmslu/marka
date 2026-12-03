@@ -34,6 +34,25 @@ function slugify(text: string) {
 
 const WRAP_LANGS = new Set(['text', 'email', 'plain', 'txt', 'letter', 'plaintext']);
 
+const COPY_ICON  = '<svg class="icon-copy" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path fill="currentColor" d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>';
+const CHECK_ICON = '<svg class="icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>';
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // Fallback for webviews that refuse the async clipboard API.
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+}
+
 function buildRenderer(tocItems: TocItem[]) {
   const renderer = new marked.Renderer();
   renderer.code = ({ text, lang }) => {
@@ -41,7 +60,9 @@ function buildRenderer(tocItems: TocItem[]) {
     const hljsLang = lang && hljs.getLanguage(lang) ? lang : 'plaintext';
     const highlighted = hljs.highlight(text, { language: hljsLang }).value;
     const dataLang = isWrap ? ` data-lang="${lang}"` : '';
-    return `<pre${dataLang}><code class="hljs language-${isWrap ? lang : hljsLang}">${highlighted}</code></pre>`;
+    // Icon-only button (no text node), so in-page search never matches it.
+    return `<div class="code-block"><pre${dataLang}><code class="hljs language-${isWrap ? lang : hljsLang}">${highlighted}</code></pre>`
+      + `<button type="button" class="code-copy" title="Copy" aria-label="Copy">${COPY_ICON}${CHECK_ICON}</button></div>`;
   };
   renderer.heading = ({ text, depth }) => {
     const id = slugify(text);
@@ -441,6 +462,18 @@ export default function App() {
   const hasToc   = tocItems.length > 0;
 
   const handlePreviewClick = (e: React.MouseEvent) => {
+    const copyBtn = (e.target as HTMLElement).closest<HTMLButtonElement>('.code-copy');
+    if (copyBtn) {
+      const code = copyBtn.parentElement?.querySelector('code');
+      if (code) {
+        copyText(code.textContent ?? '').then(() => {
+          copyBtn.classList.add('copied');
+          copyBtn.title = 'Copied';
+          setTimeout(() => { copyBtn.classList.remove('copied'); copyBtn.title = 'Copy'; }, 1500);
+        });
+      }
+      return;
+    }
     const link = (e.target as HTMLElement).closest('a');
     if (!link) return;
     const href = link.getAttribute('href');

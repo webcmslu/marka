@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [1.1.16] — 2026-12-03
+
+### Added
+- Code blocks: a copy button in the top-right corner, shown on hover, copies the block's text.
+- macOS: Marka → Install 'marka' Command… adds a `marka` command to `/usr/local/bin`, so `marka README.md` opens a file from a terminal (as it already does on Linux). The same menu item uninstalls it.
+
+---
+
 ## [1.1.15] — 2026-11-02
 
 ### Fixed
