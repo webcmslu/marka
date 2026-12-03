@@ -1,170 +1,107 @@
-# Marka
+<p align="center">
+  <img src="src-tauri/icons/icon.png" width="112" alt="">
+</p>
 
-A clean, fast Markdown viewer and editor for macOS, Linux and Windows, built with [Tauri 2](https://tauri.app) and React.
+<h1 align="center">Marka</h1>
 
-## Features
+<p align="center">
+  <b>A clean, fast Markdown viewer and editor.</b><br>
+  On macOS, Linux and Windows. Free and open source.
+</p>
 
-- **View & Edit** — Live split-pane editor with instant preview
-- **New / Open / Save** — Create new files, open existing ones, save with native dialogs
-- **File Browser** — Sidebar with directory navigation and recent files
-- **Table of Contents** — Auto-generated from headings, with scroll tracking
-- **Search** — In-document text search with highlighting (`⌘F`)
-- **Print** — Print any document via your system browser (`⌘P`)
-- **Themes** — GitHub Light, GitHub Dark, Dracula, Nord, Solarized, Monokai
-- **Font Size** — Adjustable reading size
-- **Drag & Drop** — Drop a `.md` file directly onto the window
-- **File Associations** — Set Marka as the default app for Markdown files
+<p align="center">
+  <a href="https://marka.webcms.lu">Website</a> ·
+  <a href="https://github.com/webcmslu/marka/releases/latest">Download</a> ·
+  <a href="CHANGELOG.md">What's new</a> ·
+  <a href="https://github.com/webcmslu/marka/issues">Report a bug</a>
+</p>
 
-## Keyboard Shortcuts
+Marka opens a Markdown file and shows it the way GitHub would: clean
+typography, highlighted code, a table of contents that follows you as you
+scroll. When you want to change something, the editor opens next to the
+preview and updates it as you type. Your files stay plain `.md` files on your
+disk: no library, no account, no lock-in.
 
-| Shortcut | Action |
-|----------|--------|
-| `⌘N` | New file |
-| `⌘S` | Save |
-| `⌘F` | Search |
-| `⌘P` | Print |
+It is free software (GPL-3.0), made in Luxembourg by
+[WebCMS](https://webcms.lu).
 
-## Requirements
+## What it does
 
-- macOS 11 or later
-- [Node.js](https://nodejs.org) 18+
-- [Rust](https://www.rust-lang.org/tools/install) (stable)
-- Tauri CLI v2
+- **Read** Markdown the way GitHub renders it, with syntax-highlighted code
+  blocks and a copy button on each one.
+- **Edit** in a split pane, source on the left and live preview on the right,
+  and save with `⌘S`.
+- **Navigate**: a file browser with recent files, a table of contents built
+  from your headings, and links between Markdown files that open in Marka.
+- **Search** inside the document (`⌘F`), with every match highlighted.
+- **Print or save as PDF** (`⌘P`), always in a light, paper-friendly layout,
+  named after your file.
+- **Themes**: GitHub Light, GitHub Dark, Monokai, Dracula, Nord and
+  Solarized, plus an adjustable reading size.
+- **Open files your way**: double-click in Finder or your file manager, drop
+  a file on the window, or type `marka README.md` in a terminal.
+- **Prose-friendly**: ` ```text ` and ` ```email ` blocks wrap their lines
+  instead of scrolling, for drafts and letters.
 
-## Getting Started
+## Get it
 
-```bash
-# Clone the repository
-git clone https://github.com/webcmslu/marka.git
-cd marka
+| Platform | Download | |
+|---|---|---|
+| **macOS** 11+ | `.dmg` for Apple Silicon and Intel | [Download](https://github.com/webcmslu/marka/releases/latest) |
+| **Windows** 10+ | `.exe` installer or `.msi` | [Download](https://github.com/webcmslu/marka/releases/latest) |
+| **Linux** | `.deb`, `.rpm` or `.AppImage` (Ubuntu 22.04+, Fedora…) | [Download](https://github.com/webcmslu/marka/releases/latest) |
 
-# Install dependencies
+Marka tells you when a new version is out (in the ⓘ About window).
+
+### Open files from a terminal
+
+- **Linux**: the `.deb` and `.rpm` packages install the `marka` command:
+  `marka README.md`.
+- **macOS**: choose **Marka → Install 'marka' Command…** once, or add
+  `alias marka='open -a Marka'` to your `~/.zshrc`.
+
+If Marka is already open, the file opens in the existing window.
+
+## Privacy
+
+Marka has no account, no cloud and no analytics. It reads and writes only
+the files you open. The one outside request is a check for new versions
+on GitHub.
+
+## Keyboard shortcuts
+
+| macOS | Windows, Linux | Action |
+|---|---|---|
+| `⌘N` | `Ctrl+N` | New file |
+| `⌘S` | `Ctrl+S` | Save (in the editor) |
+| `⌘F` | `Ctrl+F` | Search in the document; `Enter` / `Shift+Enter` for next / previous |
+| `⌘P` | `Ctrl+P` | Print or save as PDF |
+
+## Build it
+
+```sh
 npm install
-
-# Run in development mode
-npm run tauri dev
+npm run tauri dev               # run the app
+npm run tauri build             # installers in src-tauri/target/release/bundle/
+cd src-tauri && cargo test
 ```
 
-## Build
+You need Node 20+, Rust (stable) and the
+[Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
-```bash
-npm run tauri build
-```
+Marka is built with [Tauri 2](https://tauri.app), React and TypeScript.
+Markdown is rendered by [marked](https://marked.js.org), code by
+[highlight.js](https://highlightjs.org) and styled with
+[github-markdown-css](https://github.com/sindresorhus/github-markdown-css).
 
-The compiled app will be in `src-tauri/target/release/bundle/`.
+More:
+- [docs/development.md](docs/development.md): where things are in the code,
+  and how a release is made
+- [docs/apple-certificate.md](docs/apple-certificate.md): signing the macOS app
 
-## Tech Stack
+Bug reports and pull requests are welcome. Please mention your OS and
+Marka's version (in the ⓘ About window).
 
-| Layer | Technology |
-|-------|-----------|
-| Desktop shell | [Tauri 2](https://tauri.app) |
-| Frontend | [React 19](https://react.dev) + TypeScript |
-| Build tool | [Vite](https://vitejs.dev) |
-| Backend | Rust |
-| Markdown parser | [marked](https://marked.js.org) |
-| Syntax highlighting | [highlight.js](https://highlightjs.org) |
-| Markdown CSS | [github-markdown-css](https://github.com/sindresorhus/github-markdown-css) |
+## Licence
 
-## Project Structure
-
-```
-marka/
-├── src/                  # React frontend
-│   ├── App.tsx           # Main application
-│   ├── FileBrowser.tsx   # File & directory browser
-│   ├── Search.tsx        # In-document search
-│   ├── Toc.tsx           # Table of contents
-│   └── themes.ts         # Theme definitions
-├── src-tauri/            # Rust / Tauri backend
-│   ├── src/lib.rs        # Tauri commands
-│   ├── tauri.conf.json   # App configuration
-│   └── capabilities/     # Permission configuration
-└── index.html
-```
-
-## Platforms
-
-Marka builds and runs on macOS, Linux, and Windows.
-
-| Platform | Output |
-|----------|--------|
-| macOS (Apple Silicon) | `.dmg` |
-| macOS (Intel) | `.dmg` |
-| Linux | `.deb`, `.rpm`, `.AppImage` |
-| Windows | `.msi`, `.exe` |
-
-## Releasing
-
-Releases are automated via GitHub Actions (`.github/workflows/release.yml`). The workflow triggers on any `v*` tag, builds for all platforms in parallel, and creates a **draft release** on GitHub with all artifacts attached.
-
-### Steps to publish a new release
-
-**1. Bump the version** in all three files:
-
-```
-package.json
-src-tauri/tauri.conf.json
-src-tauri/Cargo.toml
-```
-
-**2. Commit the version bump:**
-
-```bash
-git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml
-git commit -m "chore: bump version to 1.2.0"
-```
-
-**3. Tag the commit and push:**
-
-```bash
-git tag v1.2.0
-git push origin main --tags
-```
-
-**4. Review and publish the draft release** on GitHub:
-
-Go to `https://github.com/webcmslu/marka/releases`, review the draft, edit the release notes if needed, then click **Publish release**.
-
-> The draft is created automatically — nothing is public until you explicitly publish it.
-
-### What the CI builds
-
-Each release run spins up 4 parallel runners:
-
-```
-macos-latest  →  aarch64 (Apple Silicon)  →  .dmg
-macos-latest  →  x86_64  (Intel)          →  .dmg
-ubuntu-22.04  →                           →  .deb / .rpm / .AppImage
-windows-latest →                          →  .msi / .exe
-```
-
-The `GITHUB_TOKEN` is provided automatically by GitHub Actions — no secrets to configure.
-
-## Landing page version
-
-When the build are done on github workers side, also update the landing page version
-
-```
-package.json
-src/main.js
-```
-
-Then commit and push
-
-```bash
-git add package.json src/main.js
-git commit -m "chore: bump version to 1.2.0"
-git push origin main
-```
-
-## Versioning
-
-This project follows [Semantic Versioning](https://semver.org). The version is kept in sync across `package.json`, `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml`.
-
-## License
-
-GPL v3 — see [LICENSE](LICENSE) for details.
-
-## Author
-
-**WebCMS Sàrl** — [webcms.lu](https://webcms.lu)
+GPL-3.0 (see [LICENSE](LICENSE)). © WebCMS Sàrl.

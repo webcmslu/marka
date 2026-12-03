@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- Windows and Linux: keyboard shortcuts use `Ctrl` (`Ctrl+S`, `Ctrl+F`, `Ctrl+P`, `Ctrl+N`). They only reacted to the Windows/Super key.
+
+### Changed
+- README rewritten; development and release notes moved to `docs/development.md`.
+
+---
+
 ## [1.1.16] — 2026-12-03
 
 ### Added

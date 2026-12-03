@@ -316,11 +316,15 @@ export default function App() {
 
   // Keyboard shortcuts
   useEffect(() => {
+    // ⌘ on macOS, Ctrl on Windows and Linux (where metaKey is the Windows/Super key).
+    const isMac = navigator.userAgent.includes('Mac');
     const handler = (e: KeyboardEvent) => {
-      if (e.metaKey && e.key === 'n') { e.preventDefault(); newFile(); }
-      if (e.metaKey && e.key === 'f') { e.preventDefault(); setSearchVisible(true); }
-      if (e.metaKey && e.key === 'p') { e.preventDefault(); printDocument(); }
-      if (e.metaKey && e.key === 's') { e.preventDefault(); if (editMode) saveFile(); }
+      if (!(isMac ? e.metaKey : e.ctrlKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'n') { e.preventDefault(); newFile(); }
+      if (key === 'f') { e.preventDefault(); setSearchVisible(true); }
+      if (key === 'p') { e.preventDefault(); printDocument(); }
+      if (key === 's') { e.preventDefault(); if (editMode) saveFile(); }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
