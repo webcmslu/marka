@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- Windows: **Export to PDF** button next to Print. It writes the PDF directly through WebView2, without the print dialog or a printer driver, and suggests the Markdown file's name. For machines where "Microsoft Print to PDF" fails, e.g. with Edge removed ([#1](https://github.com/webcmslu/marka/issues/1)).
+
+---
+
 ## [1.1.17] — 2026-12-03
 
 ### Fixed

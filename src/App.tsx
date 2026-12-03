@@ -1,8 +1,9 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
-import { Menu, Search as SearchIcon, Printer, Info, AArrowDown, AArrowUp } from 'lucide-react';
+import { Menu, Search as SearchIcon, Printer, FileDown, Info, AArrowDown, AArrowUp } from 'lucide-react';
 import { listen } from '@tauri-apps/api/event';
 import { getVersion } from '@tauri-apps/api/app';
-import { open, save } from '@tauri-apps/plugin-dialog';
+import { open, save, message } from '@tauri-apps/plugin-dialog';
+import { join } from '@tauri-apps/api/path';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { invoke } from '@tauri-apps/api/core';
 import { marked } from 'marked';
@@ -80,6 +81,9 @@ async function parseMarkdown(text: string): Promise<{ html: string; items: TocIt
   return { html, items };
 }
 
+/** "Export to PDF" writes the PDF itself, through WebView2, so it is Windows only (#1). */
+const CAN_EXPORT_PDF = navigator.userAgent.includes('Windows');
+
 function parentDir(path: string) {
   const parts = path.split('/');
   parts.pop();
@@ -122,7 +126,7 @@ export default function App() {
   const [showAbout, setShowAbout]     = useState(false);
   const [appVersion, setAppVersion]   = useState('');
   const [updateInfo, setUpdateInfo]   = useState<{ version: string; url: string } | null>(null);
-  const [savedToast, setSavedToast]   = useState(false);
+  const [toast, setToast]             = useState({ text: '', visible: false });
 
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const v = localStorage.getItem(LS_SIDEBAR_WIDTH);
@@ -290,9 +294,16 @@ export default function App() {
     }
     await invoke('write_file', { path, content: rawContent });
     setIsDirty(false);
-    setSavedToast(true);
-    setTimeout(() => setSavedToast(false), 2000);
+    showToast('✓ Saved');
   }, [filePath, rawContent]);
+
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  function showToast(text: string) {
+    setToast({ text, visible: true });
+    clearTimeout(toastTimer.current);
+    // Keep the text while the toast fades out
+    toastTimer.current = setTimeout(() => setToast((t) => ({ ...t, visible: false })), 2000);
+  }
 
   const newFile = useCallback(() => {
     setHtml('');
@@ -311,6 +322,26 @@ export default function App() {
       await invoke('print_document', { html, title: printTitle(filePath) });
     } catch (err) {
       console.error('[print] failed:', err);
+    }
+  }, [html, filePath]);
+
+  // Writes the PDF directly, without the print dialog or a printer driver, for Windows machines
+  // where "Microsoft Print to PDF" fails (#1). Unlike that printer, it can suggest a file name.
+  const exportPdf = useCallback(async () => {
+    if (!html) return;
+    const name = `${printTitle(filePath)}.pdf`;
+    const dir = filePath.replace(/[\\/][^\\/]*$/, '');
+    const path = await save({
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+      defaultPath: dir && dir !== filePath ? await join(dir, name) : name,
+    });
+    if (!path) return;
+    try {
+      await invoke('export_pdf', { path });
+      showToast('✓ PDF exported');
+    } catch (err) {
+      console.error('[export-pdf] failed:', err);
+      await message(`The PDF could not be written.\n\n${err}`, { title: 'Export to PDF', kind: 'error' });
     }
   }, [html, filePath]);
 
@@ -558,6 +589,9 @@ export default function App() {
             <button className="btn btn-icon" onClick={() => setFontSize((s) => Math.min(24, s + 1))} title="Larger"><AArrowUp size={15} /></button>
           </div>
           <button className="btn btn-icon" onClick={printDocument} title="Print (⌘P)"><Printer size={15} /></button>
+          {CAN_EXPORT_PDF && (
+            <button className="btn btn-icon" onClick={exportPdf} title="Export to PDF"><FileDown size={15} /></button>
+          )}
           <button className="btn btn-icon about-btn" onClick={() => setShowAbout(true)} title="About Marka">
             <Info size={15} />{updateInfo && <span className="update-dot" />}
           </button>
@@ -643,7 +677,7 @@ export default function App() {
       )}
 
       {isDragging && <div className="drop-overlay">Drop your markdown file here</div>}
-      <div className={`toast${savedToast ? ' toast-visible' : ''}`}>✓ Saved</div>
+      <div className={`toast${toast.visible ? ' toast-visible' : ''}`}>{toast.text}</div>
 
       {showAbout && (
         <div className="modal-backdrop" onClick={() => setShowAbout(false)}>

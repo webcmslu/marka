@@ -196,6 +196,68 @@ async fn print_document(window: tauri::WebviewWindow, html: String, title: Strin
     }
 }
 
+/// Write the document straight to a PDF file, without the print dialog or any printer driver.
+/// Windows only: it calls WebView2's `PrintToPdf`, the same engine as "Save as PDF" in the print
+/// dialog. Added for machines where "Microsoft Print to PDF" fails, e.g. with Edge removed (#1).
+#[tauri::command]
+async fn export_pdf(window: tauri::WebviewWindow, path: String) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use std::sync::mpsc;
+        use webview2_com::{Microsoft::Web::WebView2::Win32::*, PrintToPdfCompletedHandler};
+        use windows::core::{Interface, HSTRING};
+
+        // Same margins as `@page` in App.css (1.5cm 2cm), in inches, so the page header and
+        // footer land in the same place whichever of the two Chromium applies.
+        const TOP_BOTTOM: f64 = 1.5 / 2.54;
+        const LEFT_RIGHT: f64 = 2.0 / 2.54;
+
+        let (tx, rx) = mpsc::channel::<Result<(), String>>();
+        let on_error = tx.clone();
+        window
+            .with_webview(move |webview| {
+                // Runs on the UI thread, where WebView2 must be called.
+                let start = || -> windows::core::Result<()> {
+                    unsafe {
+                        let core: ICoreWebView2_7 = webview.controller().CoreWebView2()?.cast()?;
+                        let env: ICoreWebView2Environment6 = webview.environment().cast()?;
+                        let settings = env.CreatePrintSettings()?;
+                        // Our `@page` margin boxes replace the browser's own header and footer.
+                        settings.SetShouldPrintHeaderAndFooter(false)?;
+                        settings.SetMarginTop(TOP_BOTTOM)?;
+                        settings.SetMarginBottom(TOP_BOTTOM)?;
+                        settings.SetMarginLeft(LEFT_RIGHT)?;
+                        settings.SetMarginRight(LEFT_RIGHT)?;
+                        let handler = PrintToPdfCompletedHandler::create(Box::new(move |result, ok| {
+                            let _ = tx.send(match result {
+                                Err(e) => Err(e.to_string()),
+                                Ok(()) if ok => Ok(()),
+                                Ok(()) => Err("WebView2 could not write the PDF".into()),
+                            });
+                            Ok(())
+                        }));
+                        core.PrintToPdf(&HSTRING::from(path.as_str()), &settings, &handler)
+                    }
+                };
+                if let Err(e) = start() {
+                    let _ = on_error.send(Err(e.to_string()));
+                }
+            })
+            .map_err(|e| e.to_string())?;
+
+        tauri::async_runtime::spawn_blocking(move || rx.recv())
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|_| "PDF export was interrupted".to_string())?
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = (window, path);
+        Err("Export to PDF is only available on Windows".into())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // WebKitGTK's DMA-BUF renderer leaves the window blank on NVIDIA's proprietary
@@ -246,7 +308,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![read_file, write_file, list_dir, set_window_title, print_document, get_open_file, release_asset_suffix])
+        .invoke_handler(tauri::generate_handler![read_file, write_file, list_dir, set_window_title, print_document, export_pdf, get_open_file, release_asset_suffix])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app_handle, event| {
