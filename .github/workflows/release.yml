@@ -109,6 +109,9 @@ jobs:
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
           args: ${{ matrix.args }}
+          # The parallel jobs each rewrote latest.json and raced (one deleted the file
+          # while another replaced it: "Not Found"). publish-release writes it once.
+          uploadUpdaterJson: false
 
   # Publish (un-draft) the release only after every build job has uploaded.
   publish-release:
@@ -117,6 +120,59 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The in-app updater's manifest, from the signed bundles every build uploaded.
+      # Keys are what tauri-plugin-updater looks up: `{os}-{arch}-{installer}`, then
+      # `{os}-{arch}`. A deb/rpm install needs its own key, or it would fall back to
+      # the AppImage.
+      - name: Write latest.json
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const release_id = ${{ needs.create-release.outputs.release_id }};
+            const tag = context.ref.replace('refs/tags/', '');
+            const version = tag.replace(/^v/, '');
+            const assets = await github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id });
+            const kinds = [
+              ['_aarch64.app.tar.gz', ['darwin-aarch64', 'darwin-aarch64-app']],
+              ['_x64.app.tar.gz',     ['darwin-x86_64', 'darwin-x86_64-app']],
+              ['_amd64.AppImage',     ['linux-x86_64', 'linux-x86_64-appimage']],
+              ['_amd64.deb',          ['linux-x86_64-deb']],
+              ['.x86_64.rpm',         ['linux-x86_64-rpm']],
+              ['_x64-setup.exe',      ['windows-x86_64', 'windows-x86_64-nsis']],
+              ['_x64_en-US.msi',      ['windows-x86_64-msi']],
+            ];
+            const platforms = {};
+            for (const [suffix, keys] of kinds) {
+              const bundle = assets.find(a => a.name.endsWith(suffix));
+              const sig = bundle && assets.find(a => a.name === `${bundle.name}.sig`);
+              if (!sig) { core.warning(`No signed bundle ending in ${suffix}`); continue; }
+              const { data } = await github.rest.repos.getReleaseAsset({
+                owner, repo, asset_id: sig.id, headers: { accept: 'application/octet-stream' },
+              });
+              const signature = Buffer.from(data).toString('utf8').trim();
+              // Built by hand: a draft's browser_download_url points at an "untagged-…" URL.
+              const url = `https://github.com/${owner}/${repo}/releases/download/${tag}/${encodeURIComponent(bundle.name)}`;
+              for (const key of keys) platforms[key] = { signature, url };
+            }
+            for (const key of ['darwin-aarch64', 'darwin-x86_64', 'windows-x86_64']) {
+              if (!platforms[key]) core.setFailed(`latest.json has no ${key} entry`);
+            }
+            const manifest = {
+              version,
+              notes: `See https://github.com/${owner}/${repo}/blob/main/app/CHANGELOG.md`,
+              pub_date: new Date().toISOString(),
+              platforms,
+            };
+            const old = assets.find(a => a.name === 'latest.json');
+            if (old) await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: old.id });
+            await github.rest.repos.uploadReleaseAsset({
+              owner, repo, release_id, name: 'latest.json',
+              data: JSON.stringify(manifest, null, 2),
+              headers: { 'content-type': 'application/json' },
+            });
+            core.info(`latest.json: ${Object.keys(platforms).join(', ')}`);
+
       - name: Publish release
         uses: actions/github-script@v9
         with:
