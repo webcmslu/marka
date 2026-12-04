@@ -6,6 +6,8 @@ import { open, save, message } from '@tauri-apps/plugin-dialog';
 import { join } from '@tauri-apps/api/path';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { invoke } from '@tauri-apps/api/core';
+import { check, type Update } from '@tauri-apps/plugin-updater';
+import { relaunch } from '@tauri-apps/plugin-process';
 import { marked } from 'marked';
 import hljs from 'highlight.js';
 import 'github-markdown-css/github-markdown.css';
@@ -126,6 +128,10 @@ export default function App() {
   const [showAbout, setShowAbout]     = useState(false);
   const [appVersion, setAppVersion]   = useState('');
   const [updateInfo, setUpdateInfo]   = useState<{ version: string; url: string } | null>(null);
+  // Signed in-app update (tauri-plugin-updater), when one is published for this system
+  const [signedUpdate, setSignedUpdate] = useState<Update | null>(null);
+  const [installing, setInstalling]     = useState<{ received: number; total: number | null } | null>(null);
+  const [installError, setInstallError] = useState<string | null>(null);
   const [toast, setToast]             = useState({ text: '', visible: false });
 
   const [sidebarWidth, setSidebarWidth] = useState(() => {
@@ -404,9 +410,38 @@ export default function App() {
           ? (data.assets ?? []).find((a: { name: string }) => a.name.endsWith(suffix))
           : undefined;
         setUpdateInfo({ version: latest, url: asset?.browser_download_url ?? 'https://marka.webcms.lu/#download' });
+        // Installed some other way (no known asset, e.g. a distro package): leave it to that
+        // package manager. Otherwise look for a signed update the app can install in place.
+        if (!suffix) return;
+        return check().then(update => {
+          if (update) setSignedUpdate(update);
+        });
       })
-      .catch(() => {}); // silent fail — no network, no noise
+      .catch(() => {}); // silent fail — no network, no signed update: the download link remains
   }, [appVersion]);
+
+  const installUpdate = useCallback(async () => {
+    if (!signedUpdate || installing) return;
+    setInstallError(null);
+    setInstalling({ received: 0, total: null });
+    try {
+      await signedUpdate.downloadAndInstall(event => {
+        if (event.event === 'Started') {
+          setInstalling({ received: 0, total: event.data.contentLength ?? null });
+        } else if (event.event === 'Progress') {
+          const chunk = event.data.chunkLength;
+          setInstalling(p => p && { ...p, received: p.received + chunk });
+        }
+      });
+      // Windows closes the app itself to run the installer
+      await relaunch();
+    } catch (err) {
+      setInstallError(String(err));
+      setSignedUpdate(null); // fall back to the download link
+    } finally {
+      setInstalling(null);
+    }
+  }, [signedUpdate, installing]);
 
   // On startup: open file from Finder if any, otherwise restore last recent file
   useEffect(() => {
@@ -689,15 +724,34 @@ export default function App() {
             </div>
             {updateInfo && (
               <div className="modal-update">
-                <span className="modal-update-text">v{updateInfo.version} is available</span>
-                <a
-                  className="modal-update-link"
-                  href={updateInfo.url}
-                  onClick={(e) => { e.preventDefault(); openUrl(updateInfo.url); }}
-                >
-                  Download ↗
-                </a>
+                <span className="modal-update-text">
+                  {installing
+                    ? installing.total
+                      ? `Downloading… ${Math.round((installing.received / installing.total) * 100)}%`
+                      : 'Downloading…'
+                    : `v${updateInfo.version} is available`}
+                </span>
+                {signedUpdate ? (
+                  <button
+                    className="modal-update-link modal-update-button"
+                    onClick={installUpdate}
+                    disabled={!!installing}
+                  >
+                    {installing ? 'Installing…' : 'Install & restart'}
+                  </button>
+                ) : (
+                  <a
+                    className="modal-update-link"
+                    href={updateInfo.url}
+                    onClick={(e) => { e.preventDefault(); openUrl(updateInfo.url); }}
+                  >
+                    Download ↗
+                  </a>
+                )}
               </div>
+            )}
+            {updateInfo && installError && (
+              <div className="modal-update-error">Update failed: {installError}</div>
             )}
             <div className="modal-body">
               <p className="modal-dev-label">Developed by</p>

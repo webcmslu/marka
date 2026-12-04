@@ -1,6 +1,6 @@
 [package]
 name = "marka"
-version = "1.1.18"
+version = "1.1.19"
 description = "Marka — Markdown viewer and editor"
 authors = ["WebCMS Sàrl <info@webcms.lu>"]
 edition = "2021"
@@ -31,3 +31,7 @@ serde_json = "1"
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.38"
 windows = "0.61"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-process = "2"
+tauri-plugin-updater = "2"

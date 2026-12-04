@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [1.1.19] — 2026-12-04
+
+### Added
+- **In-app updates.** When a new version is out, the About dialog offers **Install & restart**: Marka downloads the signed update, replaces itself and relaunches, with no DMG or installer to run by hand. This works on macOS, Windows and the Linux AppImage. Debian/RPM packages keep the download link. Versions up to 1.1.18 have to be updated by hand one last time.
+
+---
+
 ## [1.1.18] — 2026-12-03
 
 ### Added

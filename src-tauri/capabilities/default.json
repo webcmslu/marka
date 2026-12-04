@@ -12,6 +12,8 @@
     "dialog:allow-save",
     "fs:default",
     "fs:allow-read-text-file",
-    "fs:allow-read-file"
+    "fs:allow-read-file",
+    "updater:default",
+    "process:allow-restart"
   ]
 }
