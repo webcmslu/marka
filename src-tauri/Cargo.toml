@@ -29,8 +29,8 @@ serde_json = "1"
 # "Export to PDF" on Windows calls WebView2's PrintToPdf directly (#1). Keep these on the
 # versions Tauri itself uses (see Cargo.lock), or the WebView2 types won't match.
 [target.'cfg(windows)'.dependencies]
-webview2-com = "0.38"
-windows = "0.61"
+webview2-com = "0.39"
+windows = "0.62"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-process = "2"
